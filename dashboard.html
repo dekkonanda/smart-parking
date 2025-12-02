@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Smart Parking - 2 Slot</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.1.0/mqttws31.min.js"></script>
+
+  <style>
+    body{
+      font-family: Arial;
+      padding: 20px;
+      text-align: center;
+      background: #f2f2f2;
+    }
+    h2{margin-bottom: 5px;}
+    .slot {
+      width: 150px;
+      height: 100px;
+      display: inline-block;
+      margin: 15px;
+      text-align: center;
+      vertical-align: middle;
+      line-height: 100px;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: bold;
+      font-size: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.15);
+    }
+    #slot1, #slot2 {
+      background: gray;
+    }
+    #status {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+  </style>
+
+</head>
+<body>
+
+  <h2>Smart Parking — 2 Slot</h2>
+  <div id="status">Connecting to MQTT broker...</div>
+
+  <div id="map">
+    <div id="slot1" class="slot">Slot 1</div>
+    <div id="slot2" class="slot">Slot 2</div>
+  </div>
+
+<script>
+  // MQTT broker (public demo)
+  const broker = "test.mosquitto.org";
+  const port = 8080; // WebSocket port
+  const clientId = "webclient_" + Math.floor(Math.random()*10000);
+
+  const client = new Paho.MQTT.Client(broker, port, "/mqtt", clientId);
+
+  client.onConnectionLost = function() {
+    document.getElementById("status").innerText = "Disconnected from broker!";
+  };
+
+  client.onMessageArrived = function(msg) {
+    console.log(msg.destinationName, msg.payloadString);
+
+    // Check which slot
+    if (msg.destinationName === "parking/lot/1") {
+      updateSlot("slot1", msg.payloadString);
+    }
+    if (msg.destinationName === "parking/lot/2") {
+      updateSlot("slot2", msg.payloadString);
+    }
+  };
+
+  function updateSlot(id, status){
+    let el = document.getElementById(id);
+
+    if (status === "occupied"){
+      el.style.background = "red";
+      el.innerText = id.toUpperCase() + " TAKEN";
+    } else {
+      el.style.background = "green";
+      el.innerText = id.toUpperCase() + " FREE";
+    }
+  }
+
+  function onConnect(){
+    document.getElementById("status").innerText = "Connected to MQTT broker!";
+    client.subscribe("parking/lot/1");
+    client.subscribe("parking/lot/2");
+  }
+
+  client.connect({
+    onSuccess: onConnect,
+    useSSL: false,
+    reconnect: true
+  });
+
+</script>
+
+</body>
+</html>
